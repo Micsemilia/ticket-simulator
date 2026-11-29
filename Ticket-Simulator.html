@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket-Kasse NOVA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlich, klar, für Jg. 8 – kurze Sätze, große Zahlen
+   IDEA: eine Konzertkasse am Vorverkaufstag – Hallenplan, Preisschild, Warteschlange
+   PICTURE: die Halle als Sitzraster, das sich mit verkauften Plätzen füllt; daneben die Nachfragekurve
+   COLOUR and TYPE: Bühnen-Violett #3d3778, Coral #e8736c, Gold #f2c14e; Archivo 800 + Atkinson Hyperlegible
+   LAYOUT: oben Runde + Nachricht, darunter Preisregler groß, dann Halle und Diagramm, am Ende Ergebnistabelle */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4fb,#14122a);--card:light-dark(#ffffff,#1f1c3d);--ink:light-dark(#22203a,#eeecf8);--mute:light-dark(#6b6790,#a9a5cc);--line:light-dark(#d9d5ec,#38345f);--vi:#3d3778;--vi2:light-dark(#3d3778,#8f88e0);--co:#e8736c;--go:#f2c14e;--mi:#5fb39a;--seat:light-dark(#e6e3f3,#2c2852)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Archivo,system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0}
+.top{background:var(--vi);color:#fff;padding:clamp(20px,3vw,36px) max(5vw,16px) 22px}
+.top h1{font-size:clamp(30px,5vw,46px);text-wrap:balance}
+.top p{margin:8px 0 0;max-width:62ch;color:#dcd8f5}
+.wrap{max-width:1180px;margin:0 auto;padding:20px max(4vw,16px) 40px;display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.4vw,26px)}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.steps span{padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.14);font-size:14px}
+.steps span.on{background:var(--go);color:#22203a;font-weight:700}
+.news{display:flex;gap:14px;align-items:flex-start}
+.news .tag{flex:none;background:var(--co);color:#fff;font-weight:700;border-radius:10px;padding:6px 10px;font-size:14px}
+.news h2{font-size:clamp(22px,3vw,30px)}
+.news p{margin:6px 0 0;color:var(--mute)}
+@media(max-width:600px){.news{flex-direction:column;gap:8px}}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.price .big{font-size:clamp(52px,9vw,84px);color:var(--vi2)}
+.price small{color:var(--mute)}
+input[type=range]{width:100%;height:44px;accent-color:var(--co)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+button{font:700 17px "Atkinson Hyperlegible",sans-serif;min-height:48px;padding:10px 20px;border-radius:12px;border:0;cursor:pointer;background:var(--co);color:#fff}
+button.ghost{background:transparent;color:var(--vi2);border:2px solid var(--vi2)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.hall{display:grid;grid-template-columns:repeat(25,1fr);gap:3px;margin-top:14px}
+.hall i{display:block;aspect-ratio:1;border-radius:3px;background:var(--seat);transition:background .25s}
+.hall i.s{background:var(--mi)}
+.stage{margin-top:8px;text-align:center;font-size:13px;color:var(--mute);border-top:4px solid var(--go);padding-top:4px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:10px}
+.kpi b{display:block;font:800 clamp(17px,2.1vw,24px) Archivo,sans-serif;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mute)}
+.verdict{margin-top:14px;padding:12px 14px;border-radius:12px;font-weight:700}
+.v-low{background:color-mix(in srgb,var(--co) 18%,transparent)}
+.v-high{background:color-mix(in srgb,var(--go) 26%,transparent)}
+.v-ok{background:color-mix(in srgb,var(--mi) 24%,transparent)}
+.fig{position:relative;min-height:330px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}
+th{font-size:13px;color:var(--mute);font-weight:700}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.hide{display:none}
+@media(prefers-reduced-motion:reduce){.hall i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Ticket-Kasse NOVA – du bist der Veranstalter</h1>
+  <p>Die Sängerin NOVA spielt in Dortmund. Du legst den Ticketpreis fest. Dein Ziel: <b>alle Plätze verkaufen – zum höchstmöglichen Preis.</b> Spiele vier Runden und trage deine Ergebnisse auf dem Arbeitsblatt ein.</p>
+  <div class="steps" id="steps"></div>
+</header>
+<main class="wrap">
+  <section class="card news" aria-live="polite"><span class="tag" id="rtag">Runde 1</span><div><h2 id="rtitle"></h2><p id="rtext"></p></div></section>
+  <div class="grid">
+    <section class="card">
+      <div class="price"><span class="big" id="pval">50 €</span><small>pro Stehplatz</small></div>
+      <label for="p" class="note" id="plabel">Schiebe den Regler, um den Preis festzulegen.</label>
+      <input type="range" id="p" min="20" max="200" step="5" value="50">
+      <div class="row"><button id="go">Verkauf starten</button><button class="ghost" id="next" disabled>Nächste Runde</button></div>
+      <div class="hall" id="hall" aria-label="Hallenplan"></div>
+      <div class="stage">Bühne · <span id="cap"></span> Plätze</div>
+      <div class="kpis">
+        <div class="kpi"><b id="k1">–</b><span>verkaufte Tickets</span></div>
+        <div class="kpi"><b id="k2">–</b><span>leere Plätze</span></div>
+        <div class="kpi"><b id="k3">–</b><span>Fans ohne Ticket</span></div>
+        <div class="kpi"><b id="k4">–</b><span>Einnahmen</span></div>
+      </div>
+      <div class="verdict hide" id="verdict"></div>
+    </section>
+    <section class="card">
+      <h2 style="font-size:22px">Wie viele Fans wollen ein Ticket?</h2>
+      <p class="note" id="fighint">Das Diagramm erscheint nach dem Verkauf.</p>
+      <div class="fig"><svg id="chart" role="img" aria-label="Diagramm: Nachfrage und Plätze"></svg></div>
+      <div class="legend"><span><i style="background:var(--co)"></i>Nachfrage: so viele Fans kaufen zu diesem Preis</span><span><i style="background:var(--vi2)"></i>Angebot: Plätze in der Halle</span><span><i style="background:var(--go);height:10px;width:10px;border-radius:50%"></i>dein Preis</span></div>
+    </section>
+  </div>
+  <section class="card">
+    <h2 style="font-size:22px">Deine Ergebnisse</h2>
+    <div class="scroll"><table><thead><tr><th>Runde</th><th>Was ist passiert?</th><th>Preis</th><th>Verkauft</th><th>Leer</th><th>Ohne Ticket</th><th>Einnahmen</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="row"><button class="ghost" id="copy">Ergebnisse kopieren</button><button class="ghost" id="reset">Neu starten</button></div>
+    <p class="note">Modell für den Unterricht: Die Fans und Zahlen sind ausgedacht. Echte Märkte sind komplizierter – die Regeln dahinter sind aber dieselben.</p>
+  </section>
+</main>
+<script>
+{
+const R=[
+ {t:"Ein ganz normaler Vorverkauf",x:"Die Halle hat 1.000 Plätze. Wie viel verlangst du?",a:2000,cap:1000,auto:false,short:"normal"},
+ {t:"NOVA: „Das ist meine letzte Tour!“",x:"Die Nachricht geht viral. Viel mehr Fans wollen jetzt ein Ticket. Die Halle hat weiter 1.000 Plätze.",a:3000,cap:1000,auto:false,short:"letzte Tour"},
+ {t:"Zusatzkonzert am Sonntag!",x:"Weil so viele Fans Tickets wollen, gibt NOVA ein zweites Konzert in einer kleineren Halle. Zusammen gibt es jetzt 1.500 Plätze.",a:3000,cap:1500,auto:false,short:"Zusatzkonzert"},
+ {t:"Der Computer übernimmt: Dynamic Pricing",x:"Wie in Runde 2 (letzte Tour, 1.000 Plätze). Diesmal setzt ein Computerprogramm den Preis – je länger die Warteschlange, desto teurer. Drücke auf Start und beobachte.",a:3000,cap:1000,auto:true,short:"Computer-Preis"}];
+const B=20, eur=n=>n.toLocaleString("de-DE")+" €", num=n=>n.toLocaleString("de-DE");
+const $=id=>document.getElementById(id);
+let r=0,res=[],done=false,anim=null;
+const hall=$("hall");hall.innerHTML=Array.from({length:100},()=>"<i></i>").join("");
+const seats=[...hall.children];
+const demand=(a,p)=>Math.max(0,a-B*p);
+function stepsUI(){$("steps").innerHTML=R.map((x,i)=>`<span class="${i===r?"on":""}">Runde ${i+1}</span>`).join("")}
+function load(){const x=R[r];done=false;$("rtag").textContent=`Runde ${r+1} von 4`;$("rtitle").textContent=x.t;$("rtext").textContent=x.x;$("cap").textContent=num(x.cap);
+ $("p").disabled=x.auto;$("plabel").textContent=x.auto?"Das Programm bestimmt den Preis.":"Schiebe den Regler, um den Preis festzulegen.";
+ if(x.auto){$("p").value=50}
+ showP();["k1","k2","k3","k4"].forEach(k=>$(k).textContent="–");$("verdict").className="verdict hide";$("go").disabled=false;$("next").disabled=true;$("next").textContent=r<3?"Nächste Runde":"Fertig";
+ seats.forEach(s=>s.className="");$("fighint").textContent="Das Diagramm erscheint nach dem Verkauf.";draw();stepsUI()}
+function showP(){$("pval").textContent=eur(+$("p").value)}
+function fill(sold,cap){const n=Math.round(sold/cap*100);seats.forEach((s,i)=>s.className=i<n?"s":"")}
+function finish(p){const x=R[r],d=demand(x.a,p),sold=Math.min(d,x.cap),empty=x.cap-sold,miss=Math.max(0,d-x.cap),rev=sold*p,best=(x.a-x.cap)/B;
+ $("k1").textContent=num(sold);$("k2").textContent=num(empty);$("k3").textContent=num(miss);$("k4").textContent=eur(rev);fill(sold,x.cap);
+ const v=$("verdict");let cls,msg;
+ if(x.auto){cls="v-ok";msg=`Das Programm hat den Preis auf ${eur(p)} hochgesetzt – genau dort, wo so viele Fans kaufen wollen, wie Plätze da sind. Für Fans mit wenig Geld wird es teuer.`}
+ else if(miss>50){cls="v-low";msg=`Preis zu niedrig: Die Tickets waren sofort weg und ${num(miss)} Fans gingen leer aus. Du hättest mehr verlangen können.`}
+ else if(empty>50){cls="v-high";msg=`Preis zu hoch: ${num(empty)} Plätze bleiben leer. Senke den Preis, dann kommen mehr Fans.`}
+ else{cls="v-ok";msg=`Sehr gut! Angebot und Nachfrage sind fast gleich. Das ist der Gleichgewichtspreis (ca. ${eur(best)}).`}
+ v.className="verdict "+cls;v.textContent=msg;
+ res[r]={i:r+1,s:x.short,p,sold,empty,miss,rev};table();done=true;$("go").disabled=true;$("next").disabled=false;$("fighint").textContent="Der Punkt zeigt deinen Preis. Wo sich die Linien kreuzen, passt alles.";draw()}
+function run(){const x=R[r];if(!x.auto){finish(+$("p").value);return}
+ $("go").disabled=true;let p=50;const target=(x.a-x.cap)/B;const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const tick=()=>{p=Math.min(target,p+5);$("p").value=p;showP();fill(Math.min(demand(x.a,p),x.cap)*Math.min(1,(p-45)/(target-45)),x.cap);
+  if(p<target&&!reduce){anim=setTimeout(tick,260)}else{$("p").value=target;showP();finish(target)}};tick()}
+function table(){$("tb").innerHTML=res.filter(Boolean).map(o=>`<tr><td>${o.i}</td><td>${o.s}</td><td>${eur(o.p)}</td><td>${num(o.sold)}</td><td>${num(o.empty)}</td><td>${num(o.miss)}</td><td>${eur(o.rev)}</td></tr>`).join("")||`<tr><td colspan="7" style="text-align:left;color:var(--mute)">Noch keine Runde gespielt.</td></tr>`}
+function draw(){const s=$("chart"),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const x=R[r];
+ const m={l:52,r:14,t:14,b:40},w=W-m.l-m.r,h=H-m.t-m.b,Q=3200,P=200,sx=q=>m.l+q/Q*w,sy=p=>m.t+h-p/P*h;
+ let g=`<line x1="${m.l}" y1="${m.t+h}" x2="${m.l+w}" y2="${m.t+h}" stroke="currentColor" opacity=".5"/><line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${m.t+h}" stroke="currentColor" opacity=".5"/>`;
+ [0,50,100,150,200].forEach(p=>g+=`<text x="${m.l-8}" y="${sy(p)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${p} €</text>`);
+ if(W>520)[1000,2000,3000].forEach(q=>g+=`<text x="${sx(q)}" y="${m.t+h+18}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${num(q)}</text>`);
+ g+=`<text x="${m.l+w}" y="${H-4}" text-anchor="end" font-size="13" fill="currentColor">Menge der Tickets</text><text x="${m.l+4}" y="${m.t+10}" font-size="13" fill="currentColor">Preis</text>`;
+ if(done){const p0=x.a/B;g+=`<line x1="${sx(0)}" y1="${sy(Math.min(P,p0))}" x2="${sx(x.a-B*0)}" y2="${sy(0)}" stroke="var(--co)" stroke-width="4"/>`;
+  g+=`<line x1="${sx(x.cap)}" y1="${sy(0)}" x2="${sx(x.cap)}" y2="${sy(P)}" stroke="var(--vi2)" stroke-width="4"/>`;
+  const o=res[r],q=Math.min(demand(x.a,o.p),Q);g+=`<line x1="${m.l}" y1="${sy(o.p)}" x2="${sx(q)}" y2="${sy(o.p)}" stroke="var(--go)" stroke-dasharray="5 5" stroke-width="2"/><circle cx="${sx(q)}" cy="${sy(o.p)}" r="8" fill="var(--go)" stroke="#22203a" stroke-width="2"/>`}
+ s.innerHTML=g}
+const ro=new ResizeObserver(draw);ro.observe($("chart"));
+$("p").addEventListener("input",showP);$("go").addEventListener("click",run);
+$("next").addEventListener("click",()=>{if(r<3){r++;load()}else{$("rtitle").textContent="Geschafft! Übertrage deine Ergebnisse auf das Arbeitsblatt.";$("rtext").textContent="Vergleiche: Was ist mit dem besten Preis in Runde 2 und 3 passiert – und warum?";$("next").disabled=true}});
+$("copy").addEventListener("click",async()=>{const t=res.filter(Boolean).map(o=>`Runde ${o.i} (${o.s}): Preis ${eur(o.p)}, verkauft ${num(o.sold)}, leer ${num(o.empty)}, ohne Ticket ${num(o.miss)}, Einnahmen ${eur(o.rev)}`).join("\n");try{await navigator.clipboard.writeText(t);$("copy").textContent="Kopiert!"}catch(e){$("copy").textContent="Kopieren nicht möglich"}setTimeout(()=>$("copy").textContent="Ergebnisse kopieren",1800)});
+$("reset").addEventListener("click",()=>{clearTimeout(anim);r=0;res=[];table();load()});
+table();load();
+}
+</script>
+</body>
+</html>
